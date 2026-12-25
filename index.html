@@ -1,158 +1,198 @@
 <!DOCTYPE html>
 <html lang="fi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DriftCar LED Controller</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0d0f12; color: #f1f5f9; margin: 0; padding: 16px; }
-    .wrap { max-width: 440px; margin: auto; }
-    h2 { text-align: center; margin: 8px 0 14px; font-size: 22px; }
-    .card { background: #181c22; border: 1px solid #262c36; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
-    .card h3 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
-    button { width: 100%; padding: 13px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; background: #262d38; color: #fff; margin-bottom: 8px; transition: 0.15s; }
-    button:last-child { margin-bottom: 0; }
-    button:active { transform: scale(0.98); }
-    .btn-ble { background: #2563eb; font-size: 16px; }
-    .btn-save { background: #059669; }
-    .btn-off { background: #451a1a; color: #fca5a5; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-2 button { margin-bottom: 0; }
-    .swatches { display: flex; gap: 8px; margin-top: 10px; }
-    .swatch { flex: 1; height: 36px; border-radius: 8px; border: 2px solid #334155; cursor: pointer; }
-    input[type="color"] { width: 100%; height: 48px; border: none; border-radius: 10px; background: none; cursor: pointer; }
-    input[type="range"], select { width: 100%; padding: 10px; border-radius: 8px; background: #0d0f12; color: #fff; border: 1px solid #334155; font-size: 15px; margin-top: 6px; }
-    label { font-size: 14px; color: #cbd5e1; display: block; margin-top: 8px; }
-    #status { text-align: center; font-size: 13px; color: #94a3b8; margin-top: 8px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DriftCar LED</title>
+<style>
+:root{--c:#00b4ff;--bg:#101216;--panel:#1b1f26;--line:#303743;--txt:#eef2f7;--dim:#9aa5b5;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,sans-serif;padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
+main{max-width:440px;margin:auto}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0 12px}
+h1{margin:0 0 10px;font:italic 900 30px "Arial Narrow",system-ui,sans-serif}
+#strip{display:flex;gap:3px;padding:10px;background:#000;border-radius:40px;border:1px solid var(--line)}
+#strip i{flex:1;height:14px;border-radius:3px;background:#222}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+#status{color:var(--dim);font-size:13px}
+button,select{font:inherit;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.primary{background:#2563eb;border-color:#2563eb;font-weight:700}
+h2{font-size:15px;margin:22px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid button{padding:10px 4px;font-size:13px}
+.grid button span{display:block;font-size:22px}
+.grid button[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c),0 0 14px -4px var(--c)}
+.swatches{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.swatches button,.swatches input{height:40px;width:100%;padding:0;border-radius:50%;border:2px solid var(--line)}
+label{display:block;margin-top:14px;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--c);height:32px}
+select{width:100%;margin-top:6px}
+#save{width:100%;margin-top:22px;background:#047857;font-weight:700}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+</style>
 </head>
 <body>
-<div class="wrap">
-  <h2>🏎️ DriftCar LED</h2>
+<main>
+<header>
+  <h1>DriftCar LED</h1>
+  <div id="strip" aria-hidden="true"></div>
+  <div class="row"><span id="status" role="status">Ei yhdistetty (esikatselu toimii silti)</span>
+  <button id="connect" class="primary">Yhdistä</button></div>
+</header>
 
-  <div class="card">
-    <button class="btn-ble" onclick="connectBLE()">🔵 Yhdistä autoon (Bluetooth)</button>
-    <div id="status">Ei yhdistetty</div>
-  </div>
+<h2>Efekti</h2>
+<div class="grid" id="modes"></div>
 
-  <div class="card">
-    <h3>Väri & Kirkkaus</h3>
-    <input type="color" id="colorPicker" value="#00b4ff" oninput="pickColor(this.value)">
-    <div class="swatches">
-      <div class="swatch" style="background:#00b4ff" onclick="setHex('#00b4ff')"></div>
-      <div class="swatch" style="background:#ff0028" onclick="setHex('#ff0028')"></div>
-      <div class="swatch" style="background:#00ff3c" onclick="setHex('#00ff3c')"></div>
-      <div class="swatch" style="background:#b400ff" onclick="setHex('#b400ff')"></div>
-      <div class="swatch" style="background:#ff8c00" onclick="setHex('#ff8c00')"></div>
-      <div class="swatch" style="background:#ffffff" onclick="setHex('#ffffff')"></div>
-    </div>
-    <label>Kirkkaus: <span id="briVal">63%</span></label>
-    <input type="range" min="10" max="255" value="160" oninput="setBri(this.value)">
-  </div>
+<h2>Väri</h2>
+<div class="swatches" id="swatches"><input type="color" id="color" value="#00b4ff" aria-label="Oma väri"></div>
 
-  <div class="card">
-    <h3>Efektit</h3>
-    <div class="grid-2">
-      <button onclick="sendCmd('M:0')">💡 Kiinteä</button>
-      <button onclick="sendCmd('M:1')">🌬️ Hengitys</button>
-      <button onclick="sendCmd('M:2')">⚡ Juokseva</button>
-      <button onclick="sendCmd('M:3')">🚨 Strobo</button>
-      <button onclick="sendCmd('M:4')">🌈 Sateenkaari</button>
-      <button class="btn-off" onclick="sendCmd('M:5')">🌑 Valot pois</button>
-    </div>
-  </div>
+<label>Kirkkaus <span id="briVal"></span><input type="range" id="bri" min="10" max="255" value="160"></label>
+<label>Efektin nopeus <span id="spdVal"></span><input type="range" id="spd" min="1" max="10" value="5"></label>
 
-  <div class="card">
-    <h3>🎮 Ohjaimen nappi (CH / Pin 11)</h3>
-    <label>Napin toiminto radalla</label>
-    <select id="rcAction" onchange="sendCmd('RC_ACT:' + this.value)">
-      <option value="1">Vaihda efektiä (Kiinteä → Sateenkaari)</option>
-      <option value="3">Vaihda väriä (Sininen → Punainen → Vihreä...)</option>
-      <option value="2">Valot Päälle / Pois</option>
-      <option value="0">Ei toimintoa (Pois käytöstä)</option>
-    </select>
-
-    <label>Kanavan suunta (jos nappi toimii väärinpäin)</label>
-    <select id="rcInvert" onchange="sendCmd('RC_INV:' + this.value)">
-      <option value="0">Normaali (&gt; 1700 µs aktivoi)</option>
-      <option value="1">Käänteinen (&lt; 1300 µs aktivoi)</option>
-    </select>
-  </div>
-
-  <div class="card">
-    <button class="btn-save" onclick="saveToCar()">💾 Tallenna asetukset auton muistiin</button>
-  </div>
-</div>
+<h2>Ohjaimen nappi (pinni 11)</h2>
+<fieldset>
+<label>Toiminto
+<select id="act">
+  <option value="1">Vaihda efektiä</option>
+  <option value="3">Vaihda väriä</option>
+  <option value="2">Valot päälle / pois</option>
+  <option value="0">Ei toimintoa</option>
+</select></label>
+<label>Kanavan suunta
+<select id="inv">
+  <option value="0">Normaali (yli 1700 µs)</option>
+  <option value="1">Käänteinen (alle 1300 µs)</option>
+</select></label>
+</fieldset>
+<button id="save">Tallenna auton muistiin</button>
+</main>
 
 <script>
-  const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-  const CHAR_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-  let bleChar = null;
-  let lastSend = 0;
+const SERVICE="4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHAR="beb5483e-36e1-4688-b7f5-ea07361b26a8";
+const $=id=>document.getElementById(id);
+// numero = firmwaren efektinumero
+const MODES=[[0,"💡","Kiinteä"],[1,"🌬️","Hengitys"],[2,"⚡","Juokseva"],[3,"🚨","Strobo"],[4,"🌈","Sateenkaari"],[6,"☄️","Komeetta"],[7,"👮","Hälytys"],[8,"🔥","Tuli"],[9,"✨","Kimallus"],[10,"🎪","Jahti"],[5,"🌑","Pois"]];
+const s={mode:0,color:"#00b4ff",bri:160,spd:5};
+let device=null, chr=null, busy=false;
+const queue=new Map();   // vain uusin arvo per komento, järjestys säilyy
 
-  async function connectBLE() {
-    try {
-      const device = await navigator.bluetooth.requestDevice({
-        filters: [{ name: "DriftCar-LED" }],
-        optionalServices: [SERVICE_UUID]
-      });
-      document.getElementById("status").innerText = "Yhdistetään...";
-      const server = await device.gatt.connect();
-      const service = await server.getPrimaryService(SERVICE_UUID);
-      bleChar = await service.getCharacteristic(CHAR_UUID);
-      document.getElementById("status").innerText = "✅ Yhdistetty: " + device.name;
-      document.getElementById("status").style.color = "#4ade80";
+function status(t,c="var(--dim)"){$("status").textContent=t;$("status").style.color=c}
+function send(key,val){
+  if(!chr) return;
+  queue.delete(key); queue.set(key,val===undefined?key:key+":"+val);
+  pump();
+}
+async function pump(){
+  if(busy) return;
+  busy=true;
+  while(chr && queue.size){
+    const [key,cmd]=queue.entries().next().value;
+    queue.delete(key);
+    try{
+      await chr.writeValueWithResponse(new TextEncoder().encode(cmd));
+      if(key==="SAVE") status("Tallennettu auton muistiin","#4ade80");
+    }catch(e){ status("Lähetys epäonnistui: "+e.message,"#f87171") }
+  }
+  busy=false;
+}
 
-      device.addEventListener("gattserverdisconnected", () => {
-        bleChar = null;
-        document.getElementById("status").innerText = "❌ Yhteys katkesi";
-        document.getElementById("status").style.color = "#f87171";
-      });
-    } catch (err) {
-      document.getElementById("status").innerText = "Virhe: " + err.message;
+function render(){
+  document.documentElement.style.setProperty("--c",s.color);
+  $("color").value=s.color; $("bri").value=s.bri; $("spd").value=s.spd;
+  $("briVal").textContent=Math.round(s.bri/2.55)+" %";
+  $("spdVal").textContent=s.spd+" / 10";
+  document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.m===s.mode));
+}
+function setColor(hex){
+  s.color=hex; render();
+  send("C",[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(","));
+}
+MODES.forEach(([m,icon,name])=>{
+  const b=document.createElement("button");
+  b.dataset.m=m; b.innerHTML=`<span>${icon}</span>${name}`;
+  b.onclick=()=>{s.mode=m;render();send("M",m)};
+  $("modes").append(b);
+});
+["#00b4ff","#ff0028","#00ff3c","#b400ff","#ff8c00","#ffffff"].forEach(h=>{
+  const b=document.createElement("button");
+  b.style.background=h; b.setAttribute("aria-label","Väri "+h); b.onclick=()=>setColor(h);
+  $("swatches").prepend(b);
+});
+$("color").oninput=e=>setColor(e.target.value);
+$("bri").oninput=e=>{s.bri=+e.target.value;render();send("B",s.bri)};
+$("spd").oninput=e=>{s.spd=+e.target.value;render();send("S",s.spd)};
+$("act").onchange=e=>send("RC_ACT",e.target.value);
+$("inv").onchange=e=>send("RC_INV",e.target.value);
+$("save").onclick=()=>chr?send("SAVE"):status("Yhdistä ensin autoon","#fbbf24");
+
+// Auton tila: mode,r,g,b,bri,speed,act,inv
+async function readState(){
+  const v=new TextDecoder().decode(await chr.readValue()).split(",").map(Number);
+  if(v.length!==8||v.some(isNaN)) return;
+  s.mode=v[0]; s.color="#"+v.slice(1,4).map(x=>x.toString(16).padStart(2,"0")).join("");
+  s.bri=v[4]; s.spd=v[5]; $("act").value=v[6]; $("inv").value=v[7];
+  render();
+}
+async function openGatt(){
+  status("Yhdistetään…");
+  const server=await device.gatt.connect();
+  chr=await (await server.getPrimaryService(SERVICE)).getCharacteristic(CHAR);
+  await readState();
+  status("Yhdistetty: "+device.name,"#4ade80");
+  $("connect").textContent="Katkaise";
+}
+function lost(){
+  chr=null; queue.clear();
+  $("connect").textContent="Yhdistä";
+  status("Yhteys katkesi","#f87171");
+}
+$("connect").onclick=async()=>{
+  if(!navigator.bluetooth) return status("Selain ei tue Web Bluetoothia. Käytä Chromea (iPhonella Bluefy).","#fbbf24");
+  if(chr) return device.gatt.disconnect();
+  $("connect").disabled=true;
+  try{
+    if(!device){
+      device=await navigator.bluetooth.requestDevice({filters:[{name:"DriftCar-LED"},{services:[SERVICE]}],optionalServices:[SERVICE]});
+      device.addEventListener("gattserverdisconnected",lost);
     }
+    await openGatt();
+  }catch(e){
+    chr=null; device?.gatt.disconnect(); device=null;
+    status(e.name==="NotFoundError"?"Laitetta ei valittu":"Virhe: "+e.message,"#f87171");
   }
+  $("connect").disabled=false;
+};
+// Päivitä näkymä, jos tilaa muutettiin ohjaimen napilla
+setInterval(async()=>{
+  if(!chr||busy||queue.size||document.hidden) return;
+  busy=true;
+  try{await readState()}catch(e){}
+  busy=false; pump();
+},2000);
 
-  async function sendCmd(cmd) {
-    if (!bleChar) return;
-    try {
-      await bleChar.writeValue(new TextEncoder().encode(cmd));
-    } catch (e) {
-      console.log(e);
-    }
-  }
-
-  function setHex(hex) {
-    document.getElementById("colorPicker").value = hex;
-    pickColor(hex);
-  }
-
-  function pickColor(hex) {
-    const now = Date.now();
-    if (now - lastSend < 60) return; // Estää Bluetoothin tukkeutumisen liu'uttaessa
-    lastSend = now;
-    const r = parseInt(hex.substr(1, 2), 16);
-    const g = parseInt(hex.substr(3, 2), 16);
-    const b = parseInt(hex.substr(5, 2), 16);
-    sendCmd(`C:${r},${g},${b}`);
-  }
-
-  function setBri(val) {
-    document.getElementById("briVal").innerText = Math.round((val / 255) * 100) + "%";
-    const now = Date.now();
-    if (now - lastSend < 60) return;
-    lastSend = now;
-    sendCmd("B:" + val);
-  }
-
-  async function saveToCar() {
-    await sendCmd("SAVE");
-    const st = document.getElementById("status");
-    const old = st.innerText;
-    st.innerText = "💾 Asetukset tallennettu auton muistiin!";
-    setTimeout(() => st.innerText = old, 2500);
-  }
+// Esikatselu
+const leds=Array.from({length:24},()=>$("strip").appendChild(document.createElement("i")));
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function frame(ms){
+  const t=still?0:ms/1000*s.spd/5, N=leds.length;
+  leds.forEach((el,i)=>{
+    let col=s.color, a=1;
+    if(s.mode===1) a=.55+.45*Math.sin(t*3);
+    if(s.mode===2) a=(i+N-Math.floor(t*16)%N)%8<4?1:.08;
+    if(s.mode===3) a=Math.floor(t*6)%2;   // hidastettu esikatselussa
+    if(s.mode===4) col=`hsl(${i*15+t*120},100%,50%)`;
+    if(s.mode===5) a=0;
+    if(s.mode===6){const p=Math.abs((t*24)%(2*N-2)-(N-1));a=Math.max(.05,1-Math.abs(i-p)/5)}
+    if(s.mode===7){const l=i<N/2;col=l?"#f00":"#00f";a=(Math.floor(t*4)%2===0)===l?1:0}
+    if(s.mode===8){col=`hsl(${Math.random()*40},100%,50%)`;a=.4+Math.random()*.6}
+    if(s.mode===9) a=Math.random()>.93?1:.2;
+    if(s.mode===10) a=(i+Math.floor(t*10))%3===0?1:.08;
+    el.style.background=col; el.style.opacity=Math.max(.04,a*(.3+.7*s.bri/255));
+  });
+  setTimeout(()=>requestAnimationFrame(frame),50);
+}
+render(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
