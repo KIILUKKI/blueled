@@ -5,63 +5,77 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DriftCar LED</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#101216">
+<meta name="theme-color" content="#171717">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--c:#00beff;color-scheme:dark}
+:root{--bg:#f4f4f2;--box:#fff;--line:#d6d6d2;--txt:#1b1b1a;--dim:#6c6c68;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#171717;--box:#222;--line:#383838;--txt:#eee;--dim:#999}}
 *{box-sizing:border-box}
-body{margin:0;background:#101216;color:#eef2f7;font:15px system-ui,sans-serif;padding:14px 14px 30px}
-main{max-width:440px;margin:auto}
-header{position:sticky;top:0;background:#101216;padding-bottom:10px;border-bottom:4px solid var(--c)}
-h1{margin:6px 0;font:italic 900 30px "Arial Narrow",system-ui,sans-serif}
-h2{font-size:15px;margin:22px 0 8px}
-.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
-button,select{font:inherit;color:inherit;background:#1b1f26;border:1px solid #303743;border-radius:10px;padding:11px;cursor:pointer}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.grid button{font-size:13px;padding:11px 3px}
-button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
-label{display:block;margin-top:12px;color:#9aa5b5}
-input[type=range],select{width:100%;accent-color:var(--c)}
-input[type=color]{width:100%;height:44px;border:0;background:none}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px system-ui,sans-serif;padding:0 16px 84px}
+main{max-width:460px;margin:auto}
+header{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+h1{font-size:18px;font-weight:600;margin:0}
+#status{display:block;font-size:13px;color:var(--dim)}
+button,select,input[type=text]{font:inherit;color:inherit;background:var(--box);border:1px solid var(--line);border-radius:6px;padding:9px 12px}
+section{display:none;padding-top:12px}
+section.open{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+.grid button{border:0;border-radius:0;text-align:left;padding:13px 12px}
+button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
+label{display:block;margin:0 0 18px;font-size:14px;color:var(--dim)}
+label select,input[type=range],input[type=color]{display:block;width:100%;margin-top:6px}
+input[type=range]{accent-color:var(--txt)}
+input[type=color]{height:44px;border:0;padding:0;background:none}
+.row{display:flex;gap:8px;margin:0 0 10px}
+.row input{flex:1;min-width:0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--box);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;border-top:3px solid transparent;color:var(--dim);padding:15px 0;font-size:14px}
+nav button[aria-selected=true]{color:var(--txt);border-top-color:var(--txt)}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.sw button{width:42px;height:42px;padding:0}
+h2{font-size:14px;font-weight:600;margin:0}
 </style>
 </head>
 <body>
 <main>
 <header>
-  <h1>DriftCar LED</h1>
-  <div class="row"><span id="status" role="status">Not connected</span>
-  <span><button id="power">Power</button> <button id="connect">Connect</button></span></div>
+  <div><h1>DriftCar LED</h1><span id="status" role="status">Not connected</span></div>
+  <div><button id="power">Power</button> <button id="connect">Connect</button></div>
 </header>
 
-<h2>Effect</h2>
-<div class="grid" id="modes"></div>
+<section class="open" data-tab="Effects">
+  <div class="grid" id="modes"></div>
+</section>
 
-<h2>Colors</h2>
-<div class="row">
-  <label>Main<input type="color" id="c1" value="#00beff"></label>
-  <label>Background<input type="color" id="c2" value="#000000"></label>
-</div>
-<label>Palette<select id="P"></select></label>
-<label>Brightness<input type="range" id="B" min="10" max="255" value="255"></label>
-<label>Speed<input type="range" id="S" min="1" max="10" value="5"></label>
-<label>Intensity (trails, sparkles)<input type="range" id="I" min="0" max="255" value="128"></label>
-<label>Auto-cycle effects<select id="A">
-  <option value="0">Off</option><option value="5">Every 5 s</option><option value="15">Every 15 s</option><option value="60">Every 60 s</option>
-</select></label>
+<section data-tab="Adjust">
+  <div class="row">
+    <label style="flex:1">Main color<input type="color" id="c1" value="#00beff"></label>
+    <label style="flex:1">Background<input type="color" id="c2" value="#000000"></label>
+  </div>
+  <h2>Default colors</h2>
+  <div class="sw" id="defaults"></div>
+  <h2>My colors</h2>
+  <div class="sw" id="mine"></div>
+  <div class="row"><button id="add">Add main color</button><button id="del" aria-pressed="false">Remove colors</button></div>
+  <label>Palette<select id="P"></select></label>
+  <label>Brightness<input type="range" id="B" min="10" max="255" value="255"></label>
+  <label>Speed<input type="range" id="S" min="1" max="10" value="5"></label>
+  <label>Intensity<input type="range" id="I" min="0" max="255" value="128"></label>
+  <label>Auto-cycle effects<select id="A"><option value="0">Off</option><option value="5">Every 5 s</option><option value="15">Every 15 s</option><option value="60">Every 60 s</option></select></label>
+</section>
 
-<h2>Presets</h2>
-<div id="presets"></div>
+<section data-tab="Presets">
+  <div id="presets"></div>
+  <label>Names are stored on this phone. Settings are stored in the car.</label>
+</section>
 
-<h2>Transmitter button (pin 11)</h2>
-<label>Action<select id="RC_ACT">
-  <option value="3">Next color, then off</option><option value="1">Next effect</option>
-  <option value="4">Next preset</option><option value="2">Lights on / off</option><option value="0">Nothing</option>
-</select></label>
-<label>Channel direction<select id="RC_INV">
-  <option value="0">Normal (above 1700 µs)</option><option value="1">Reversed (below 1300 µs)</option>
-</select></label>
-<p><button id="save">Save to car</button></p>
+<section data-tab="Setup">
+  <label>Transmitter button (pin 11)<select id="RC_ACT"><option value="3">Next color, then off</option><option value="5">Next of my colors, then off</option><option value="1">Next effect</option><option value="4">Next preset</option><option value="2">Lights on / off</option><option value="0">Nothing</option></select></label>
+  <label>Channel direction<select id="RC_INV"><option value="0">Normal (above 1700 µs)</option><option value="1">Reversed (below 1300 µs)</option></select></label>
+  <button id="save">Save settings to car</button>
+</section>
 </main>
+<nav id="nav"></nav>
 
 <script>
 const SERVICE="4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHAR="beb5483e-36e1-4688-b7f5-ea07361b26a8";
@@ -91,27 +105,69 @@ FX.forEach((name,m)=>{
   b.onclick=()=>{mark(m);on=1;send("M",m)}; $("modes").append(b);
 });
 "Own colors,Rainbow,Ocean,Lava,Forest,Party,Heat".split(",").forEach((n,i)=>$("P").add(new Option(n,i)));
+let names=[];
+try{names=JSON.parse(localStorage.getItem("presetNames"))||[]}catch(e){}
 for(let i=0;i<5;i++){
-  const row=document.createElement("p"); row.className="row"; row.append("Preset "+(i+1));
+  const row=document.createElement("div"); row.className="row";
+  const name=document.createElement("input");
+  name.type="text"; name.maxLength=20; name.placeholder="Preset "+(i+1); name.value=names[i]||"";
+  name.setAttribute("aria-label","Name of preset "+(i+1));
+  name.oninput=()=>{names[i]=name.value;try{localStorage.setItem("presetNames",JSON.stringify(names))}catch(e){}};
+  row.append(name);
   for(const [text,key] of [["Load","PL"],["Store","PS"]]){
     const b=document.createElement("button"); b.textContent=text; b.onclick=()=>send(key,i); row.append(b);
   }
   $("presets").append(row);
 }
+document.querySelectorAll("section").forEach((sec,i)=>{
+  const b=document.createElement("button"); b.textContent=sec.dataset.tab; b.setAttribute("aria-selected",i===0);
+  b.onclick=()=>{
+    document.querySelectorAll("section").forEach(x=>x.classList.toggle("open",x===sec));
+    [...$("nav").children].forEach(x=>x.setAttribute("aria-selected",x===b));
+    scrollTo(0,0);
+  };
+  $("nav").append(b);
+});
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(",");
 const hex=a=>"#"+a.map(x=>x.toString(16).padStart(2,"0")).join("");
-const accent=h=>document.documentElement.style.setProperty("--c",h);
-$("c1").oninput=e=>{accent(e.target.value);$("P").value=0;send("C",rgb(e.target.value))};
+$("c1").oninput=e=>{$("P").value=0;send("C",rgb(e.target.value))};
 $("c2").oninput=e=>send("D",rgb(e.target.value));
 for(const id of ["P","B","S","I","A","RC_ACT","RC_INV"]) $(id).oninput=e=>send(id,e.target.value);
 $("power").onclick=()=>{if(chr) on=on?0:1; send("O",on)};
 $("save").onclick=()=>{send("SAVE"); if(chr) status("Saving…")};
 
+let removing=false, shown="";
+function swatch(box,h,onTap){
+  const b=document.createElement("button"); b.style.background=h; b.setAttribute("aria-label","Color "+h);
+  b.onclick=onTap; $(box).append(b);
+}
+function useColor(h){$("c1").value=h;$("P").value=0;send("C",rgb(h))}
+["#00beff","#ff0000","#00ff00","#b400ff","#ffffff","#ff8c00"].forEach(h=>swatch("defaults",h,()=>useColor(h)));
+$("add").onclick=()=>{
+  if($("mine").children.length>=8) return status("List is full (8)");
+  send("LA",rgb($("c1").value),"LA"+$("c1").value);
+};
+$("del").onclick=()=>{
+  removing=!removing; $("del").setAttribute("aria-pressed",removing);
+  $("del").textContent=removing?"Done removing":"Remove colors";
+};
+function showMine(v){
+  if(v.join()===shown) return;
+  shown=v.join(); $("mine").textContent="";
+  for(let i=0;i<v.length;i+=3){
+    const h=hex(v.slice(i,i+3));
+    swatch("mine",h,()=>{
+      if(!removing) return useColor(h);
+      if(!queue.has("LD")) send("LD",i/3);
+    });
+  }
+}
 async function readState(){
   const v=new TextDecoder().decode(await chr.readValue()).split(",").map(Number);
-  if(v.length!==15) return status("Update the firmware");
+  if(v.length<16) return status("Update the firmware");
+  showMine(v.slice(16));
   on=v[0]; mark(v[1]);
-  $("c1").value=hex(v.slice(2,5)); $("c2").value=hex(v.slice(5,8)); accent($("c1").value);
+  $("c1").value=hex(v.slice(2,5)); $("c2").value=hex(v.slice(5,8));
   ["B","S","I","P","A","RC_ACT","RC_INV"].forEach((id,i)=>$(id).value=v[8+i]);
   status(on?"Connected":"Connected, lights off");
 }
